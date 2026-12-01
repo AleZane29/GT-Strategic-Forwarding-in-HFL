@@ -1,9 +1,3 @@
-"""Esperimenti del progetto (tutti su CPU, qualche secondo in totale).
-
-Uso:   PYTHONPATH=src python experiments/run_all.py [exp1 ... exp6]
-Output: results/*.png e results/*.csv
-"""
-
 from __future__ import annotations
 
 import csv
@@ -62,9 +56,7 @@ def base(**kw) -> Params:
     return Params(**d)
 
 
-# ----------------------------------------------------------------------
-# Exp 1 - alpha di equilibrio e PoA al variare del costo di forwarding
-# ----------------------------------------------------------------------
+# Exp 1
 def exp1():
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
     rows = []
@@ -92,9 +84,7 @@ def exp1():
     print("exp1 ok")
 
 
-# ----------------------------------------------------------------------
-# Exp 2 - NE contro strategie banali (sempre / mai) e ottimo
-# ----------------------------------------------------------------------
+# Exp 2
 def exp2():
     m = 30
     names = ["always forward", "never forward", "NE", "optimum"]
@@ -120,14 +110,12 @@ def exp2():
     print("exp2 ok")
 
 
-# ----------------------------------------------------------------------
-# Exp 3 - premio del server (Stackelberg): PoA e costo per il server
-# ----------------------------------------------------------------------
+# Exp 3
 def exp3():
     c, m = 8.0, 30
     P = base(m=m, c=c)
-    r_so = c * (1.0 - 1.0 / P.N)  # premio che replica un ottimo *interno*
-    r_min = min_reward_full_forwarding(P)  # premio minimo per alpha = 1
+    r_so = c * (1.0 - 1.0 / P.N) 
+    r_min = min_reward_full_forwarding(P)  
     rewards = np.linspace(0, c, 81)
     poa, pay, a_ne = [], [], []
     for r in rewards:
@@ -157,9 +145,7 @@ def exp3():
     print(f"exp3 ok (r_min = {r_min:.3f}, c(1-1/N) = {r_so:.3f}, c = {c})")
 
 
-# ----------------------------------------------------------------------
-# Exp 4 - gioco ripetuto: ruoli alternati e rumore di osservazione
-# ----------------------------------------------------------------------
+# Exp 4
 def exp4():
     P = Params(J=1, m=10, n_direct=5, p=0.5, eps=0.1, c=3.0)
     delta, _ = stage_payoffs(P)
@@ -167,16 +153,14 @@ def exp4():
     cost = 0.5 * (lo + hi) * P.p
     print(f"  Delta={delta:.3f}, c nel dilemma = ({lo:.2f}, {hi:.2f}), uso cost/round={cost:.3f}")
 
-    # (a) velocita' di inversione dei ruoli: conviene deviare?
     rhos = [1.0, 0.5, 0.2, 0.1, 0.05, 0.02]
     coop, dev = [], []
     for rho in rhos:
         tt = average_match(TitForTat, TitForTat, delta, cost,
                            rho=rho, T=400, n_seeds=1000)
-        coop.append(0.5 * (tt.payoff_1 + tt.payoff_2))  # media dei due nodi: meno rumore
+        coop.append(0.5 * (tt.payoff_1 + tt.payoff_2)) 
         dev.append(average_match(AllD, TitForTat, delta, cost,
                                  rho=rho, T=400, n_seeds=1000).payoff_1)
-    # (b) rumore di osservazione: strategie a confronto
     etas = [0.0, 0.02, 0.05, 0.1, 0.2]
     strat = {"TFT": TitForTat, "GTFT": GenerousTFT, "Grim": Grim}
     res = {n: [] for n in strat}
@@ -212,9 +196,7 @@ def exp4():
     print("exp4 ok")
 
 
-# ----------------------------------------------------------------------
-# Exp 5 - incentivo AoI di [26] al posto del premio in denaro
-# ----------------------------------------------------------------------
+# Exp 5
 def exp5():
     gammas = np.linspace(0, 40, 41)
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
@@ -242,16 +224,13 @@ def exp5():
     print("exp5 ok")
 
 
-# ----------------------------------------------------------------------
-# Exp 6 - Stackelberg: il server sceglie il premio; break-even con l'AoI
-# ----------------------------------------------------------------------
+# Exp 6
 def exp6():
     c, m = 8.0, 30
     P = base(m=m, c=c)
     N = P.N
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
 
-    # (a) costo del server in funzione del premio, con l'ottimo del leader
     for lf in (0.1, 0.25, 0.5):
         lam = lf * N
         L = leader_reward(P, lam)
@@ -264,7 +243,6 @@ def exp6():
               title="Server saving: the leader picks the peak")
     ax[0].legend()
 
-    # (b) premio scelto dal leader e PoA risultante al variare di lambda
     lams = np.logspace(-2, 0.6, 25)
     r_l, poa_l, a_l = [], [], []
     for lf in lams:
@@ -290,7 +268,6 @@ def exp6():
     fig.tight_layout()
     fig.savefig(OUT / "exp6_stackelberg_leader.png", dpi=160)
 
-    # (c) break-even: l'AoI conviene se il costo unitario di gamma e' < kappa*
     fig2, axc = plt.subplots(figsize=(5.6, 3.8))
     cs = np.linspace(2.0, 20.0, 10)
     rows = []
