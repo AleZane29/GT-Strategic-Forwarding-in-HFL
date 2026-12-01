@@ -1,31 +1,10 @@
-"""Curva d(q): round necessari a convergere in funzione della partecipazione.
-
-I dati sono quelli *pubblicati* nella Tabella II(b) di Buratto et al. [26]
-("Energy Minimization for Participatory FL in IoT Analyzed via Game Theory"):
-media su piu' seed del numero di round ``d`` per raggiungere l'accuratezza
-target (0.73 su CIFAR-10, ResNet-18, N = 50 client) quando ogni client
-partecipa con probabilita' ``p`` a ogni round.
-
-Non abbiamo rifatto il training: riusiamo quei punti e li interpoliamo con
-
-    d(q) = d_inf + a / q
-
-che e' *lineare* nei parametri (d_inf, a) rispetto a x = 1/q, quindi si
-risolve con un semplice fit ai minimi quadrati. La forma e':
-  - decrescente in q (piu' update per round => meno round);
-  - convessa in q (rendimenti decrescenti);
-  - con asintoto d_inf (oltre una certa partecipazione non si guadagna piu').
-La convessita' e' cio' che rende l'utilita' dell'aggregatore concava
-(vedi docs/01_model.md).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 import numpy as np
 
-# (p, media d su piu' seed) - Tabella II(b) di [26]
+# Table II(b) of [26]
 TABLE_II_B = np.array(
     [
         (0.100, 74.50), (0.125, 68.00), (0.130, 56.00), (0.150, 62.50),
@@ -45,27 +24,22 @@ TABLE_II_B = np.array(
 
 @dataclass(frozen=True)
 class DCurve:
-    """d(q) = d_inf + a / q, valida per q in (0, 1]."""
 
     d_inf: float
     a: float
-    q_min: float = 1e-3  # evita la divergenza in q -> 0
+    q_min: float = 1e-3
 
     def __call__(self, q):
         q = np.maximum(np.asarray(q, dtype=float), self.q_min)
         return self.d_inf + self.a / q
 
     def derivative(self, q):
-        """d'(q) = -a / q^2 (negativa: piu' partecipazione, meno round)."""
         q = np.maximum(np.asarray(q, dtype=float), self.q_min)
         return -self.a / q**2
 
 
+# Least square's fit of d = d_inf + a * (1/q).
 def fit_d_curve(data: np.ndarray = TABLE_II_B) -> tuple[DCurve, float]:
-    """Fit ai minimi quadrati di d = d_inf + a * (1/q).
-
-    Ritorna la curva e l'R^2 sui punti (per riportarlo nel report).
-    """
     q, d = data[:, 0], data[:, 1]
     a, d_inf = np.polyfit(1.0 / q, d, deg=1)
     pred = d_inf + a / q
