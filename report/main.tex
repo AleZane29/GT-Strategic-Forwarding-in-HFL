@@ -1,0 +1,426 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\qb}{\bar q}
+\newcommand{\dinf}{d_\infty}
+
+\title{\textbf{Strategic Forwarding in Hierarchical Federated Learning:\\
+Equilibria, Price of Anarchy and Incentive Mechanisms}}
+\author{Alessio \\ % TODO: surname, student ID
+Game Theory, 2026/27 -- Project 43}
+\date{} % TODO: date
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In hierarchical federated learning (FL), some clients reach the server only
+through an aggregator that forwards their updates. Forwarding costs energy and
+bandwidth, so a selfish aggregator is tempted to drop updates, even though a
+slower training also hurts it. We model this as a non-cooperative game where
+each aggregator chooses a forwarding probability and the training time follows
+a curve fitted on published FL data. For one aggregator we derive the equilibrium
+and the social optimum in closed form and show that the aggregator internalises
+only a $1/N$ share of the benefit, with $N$ the number of clients. We compute
+the Price of Anarchy (PoA), study a reward paid by the server in a Stackelberg
+game and an incentive based on Age of Information (AoI), and analyse a repeated
+game in which the roles of two nodes alternate. With 30 leaves the PoA reaches
+about 1.5, a reward of about 94\% of the forwarding cost restores efficiency, and
+generous tit-for-tat sustains cooperation under noisy observation where
+tit-for-tat collapses.
+\end{abstract}
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+Federated learning (FL) trains a global model from data that stay on the
+clients: each round, the participating clients train locally and send their
+updates to a server that aggregates them, e.g.\ with FedAvg~\cite{mcmahan2017}.
+In many deployments not every client can reach the server directly. A client may
+send its update through an intermediate node with better connectivity, which
+collects the updates of its neighbours and forwards them. Think of a wind farm
+whose turbines belong to different owners and only some of which have a direct
+link to the control centre.
+
+Forwarding the updates of others consumes energy and bandwidth, while the benefit,
+a faster training of a shared model, is spread over all clients. A selfish
+aggregator is therefore tempted to drop updates, even though it uses the same
+global model. This is a tragedy-of-the-commons situation, and it calls for a
+game-theoretic analysis.
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=2pt]
+  \item A game where each aggregator chooses a forwarding probability, with a
+        training-time model built on the data published in~\cite{buratto2024}.
+  \item Closed-form equilibrium and social optimum for one aggregator, a PoA
+        analysis, and the observation that with identical aggregators the
+        equilibrium is not unique.
+  \item Two mechanisms: a monetary reward solved as a Stackelberg game with the
+        server as leader, and an AoI-based incentive, compared through a
+        break-even unit cost.
+  \item A repeated game with alternating roles and noisy observation.
+\end{itemize}
+
+\paragraph{Related work.}
+The survey~\cite{tu2022} reviews incentive design for FL (Stackelberg games, auctions,
+contracts) and the properties a mechanism should have: individual rationality,
+incentive compatibility and budget balance. It also discusses a Stackelberg game
+for FL with relay nodes. Buratto et al.~\cite{buratto2024} study a participation game:
+each client chooses a participation probability, balancing energy against the number
+of rounds, and the PoA is evaluated; they also propose an AoI-based incentive.
+Abou El Houda et al.~\cite{abouelhouda2022} prove the existence and uniqueness of the
+equilibrium in a resource-allocation game using the theorems of Nikaid\^o--Isoda
+and Rosen. We combine these ingredients and adapt them to forwarding, which none
+of them treats.
+
+%======================================================================
+\section{System model}
+%======================================================================
+\subsection{Scenario and strategies}
+There are $J$ aggregators; aggregator $j$ serves $m_j$ leaves. Another $n_d$ clients
+reach the server directly, so the total number of clients is
+$N=J+\sum_j m_j+n_d$. In each round every client trains and tries to transmit with
+probability $p$. Aggregator $j$ chooses its \emph{forwarding probability}
+$\alpha_j\in[0,1]$, the probability of forwarding an update it received. The path
+leaf--aggregator--server loses an update with probability $\varepsilon$.
+The probability that a client's update reaches the server in a round is
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Client & Arrival probability \\
+\midrule
+direct client, or an aggregator's own update & $p$ \\
+leaf of aggregator $j$ & $p\,\alpha_j(1-\varepsilon)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+so the expected fraction of updates reaching the server is
+\begin{equation}
+\qb(\boldsymbol\alpha)=\frac1N\Big[(J+n_d)\,p+p(1-\varepsilon)\sum_j m_j\alpha_j\Big].
+\label{eq:qbar}
+\end{equation}
+
+\subsection{Training time}
+Let $D$ be the number of rounds needed to reach the target accuracy. We model
+$D=d(\qb)$ with
+\begin{equation}
+d(q)=\dinf+\frac{a}{q},\qquad \dinf=33.52,\; a=3.797,
+\label{eq:dcurve}
+\end{equation}
+obtained by least squares on the average number of rounds reported in Table~II(b)
+of~\cite{buratto2024} (CIFAR-10, ResNet-18, $N=50$ clients, $R^2=0.92$). We did not
+rerun the training. The curve is decreasing and convex in $q$: more updates per round
+mean fewer rounds, with diminishing returns. Convexity is what makes the aggregator's
+utility concave (Section~\ref{sec:eq}).
+
+Using $d(\qb)$ is a mean-field approximation. The exact expectation
+$\E[d(K/N)]$, with $K$ the number of updates received, follows a Poisson-binomial
+distribution as in~\cite{buratto2024}. Since $d$ is convex, Jensen's inequality gives
+$\E[d(K/N)]\ge d(\E[K]/N)$: the mean-field value underestimates the duration, by
+about 10\% in the worst case we tested.
+
+\subsection{Utilities, social cost and PoA}
+Aggregator $j$ pays $c_j$ for each update it forwards, and receives on average
+$m_jp$ updates per round, so its forwarding cost is $c_j\alpha_jm_jp$. The unit $c_j$
+is a number of ``round equivalents'' so that cost and duration can be added. The
+utility of aggregator $j$ is
+\begin{equation}
+u_j(\boldsymbol\alpha)=-d(\qb)-c_j\alpha_jm_jp
+\;+\;r\,\alpha_jm_jp\;-\;\gamma\log\!\Big(\frac{1}{p\alpha_j(1-\varepsilon)}-\frac12\Big),
+\label{eq:utility}
+\end{equation}
+where $r\ge0$ is a reward paid by the server per forwarded update and $\gamma\ge0$
+weighs an AoI-based incentive adapted from~\cite{buratto2024}: $\E[\delta]=1/s-1/2$ is
+the mean age at the server of the information of a leaf that arrives with
+probability $s=p\alpha_j(1-\varepsilon)$ per round. Both terms are zero in the base game.
+
+All $N$ clients suffer the duration, while only aggregators pay forwarding. The
+\emph{social cost} is
+\begin{equation}
+C(\boldsymbol\alpha)=N\,d(\qb)+\sum_jc_j\alpha_jm_jp,
+\label{eq:social}
+\end{equation}
+and the Price of Anarchy is $\mathrm{PoA}=C(\mathrm{NE})/C(\mathrm{SO})\ge1$, where SO
+minimises~\eqref{eq:social}. Rewards are transfers and do not enter $C$.
+
+%======================================================================
+\section{Equilibrium analysis}\label{sec:eq}
+%======================================================================
+Take $J=1$ first, and write $b=(1+n_d)p$ and $g=mp(1-\varepsilon)$, so that
+$\qb(\alpha)=(b+g\alpha)/N$.
+
+\begin{proposition}[Concavity and existence]
+In the base game ($r=\gamma=0$), $u(\alpha)$ is strictly concave on $[0,1]$.
+\end{proposition}
+\begin{proof}
+$u''(\alpha)=-d''(\qb)\,(g/N)^2$ and $d''(q)=2a/q^3>0$.
+Since the strategy set is compact and convex and $u$ is concave and continuous, an
+equilibrium exists by the Nikaid\^o--Isoda theorem~\cite{nikaido1955}, as
+in~\cite{abouelhouda2022}.
+\end{proof}
+
+\begin{proposition}[Closed form, $J=1$]\label{prop:closed}
+For an interior solution,
+\begin{equation}
+q_{\mathrm{NE}}^2=\frac{a(1-\varepsilon)}{c\,N},\qquad
+q_{\mathrm{SO}}^2=\frac{a(1-\varepsilon)}{c},\qquad
+\frac{q_{\mathrm{SO}}}{q_{\mathrm{NE}}}=\sqrt N,
+\end{equation}
+and in both cases $\alpha=(Nq-b)/g$, clipped to $[0,1]$.
+\end{proposition}
+\begin{proof}
+The first-order condition of the aggregator is $\frac{a}{\qb^2}\frac gN-cmp=0$.
+For the social cost, $-\frac{a}{\qb^2}g+cmp=0$. Solve for $\qb$.
+\end{proof}
+
+The factor $\sqrt N$ is the externality: the aggregator pays the full forwarding cost
+but obtains only a $1/N$ share of the benefit, so the more clients share the model,
+the more it under-forwards. The closed form matches the numerical solver in our tests.
+
+\paragraph{Several aggregators.}
+With $J>1$, $u_j$ depends on the others only through $\sum_im_i\alpha_i$. If the
+aggregators are identical, the equilibrium fixes only this sum and is \emph{not
+unique} at the level of individual $\alpha_j$. Rosen's uniqueness
+theorem~\cite{rosen1965}, used in~\cite{abouelhouda2022}, requires diagonal strict
+concavity, and here the Jacobian of the pseudo-gradient has rank one, so it is only
+negative semidefinite. With different costs $c_j$ we observe numerically that the
+cheapest aggregators forward first.
+
+%======================================================================
+\section{Incentive mechanisms}
+%======================================================================
+\subsection{Monetary reward}
+A reward $r$ lowers the net cost to $c-r$, so $q_{\mathrm{NE}}^2=a(1-\varepsilon)/\big((c-r)N\big)$.
+Two thresholds are useful. The reward $r=c(1-1/N)$ makes the equilibrium coincide with
+the social optimum when this is interior. When the optimum is at the boundary
+($\alpha_{\mathrm{SO}}=1$), the minimum reward that induces $\alpha=1$ is
+\begin{equation}
+r_{\min}=c-\frac{a(1-\varepsilon)}{N\,q_1^2},\qquad q_1=\qb(\alpha=1),
+\end{equation}
+which is smaller than $c(1-1/N)$.
+
+\subsection{Stackelberg game with the server as leader}
+The server chooses $r$ knowing that the aggregators respond with their equilibrium
+$\boldsymbol\alpha^*(r)$ (backward induction, as reviewed in~\cite{tu2022}). It minimises
+\begin{equation}
+S(r)=\lambda\,\E[D(\boldsymbol\alpha^*(r))]+r\sum_j\alpha_j^*(r)\,m_jp,
+\end{equation}
+duration plus payment, where $\lambda$ is how much the server cares about duration
+($\lambda=N$ weighs it as all clients together). Since $S$ need not be unimodal, we
+search on a grid over $[0,c]$ and refine around the minimum.
+
+\subsection{AoI-based incentive and break-even}
+The term in~\eqref{eq:utility} is $-\gamma\log\E[\delta]$ with $\E[\delta]=(2-s)/(2s)$.
+It is concave in $s$, since $\frac{d^2}{ds^2}\log\frac{2s}{2-s}=-\frac1{s^2}+\frac1{(2-s)^2}<0$
+on $(0,1]$, and $s$ is linear in $\alpha_j$, so concavity of $u_j$ is preserved. Moreover
+$u_j\to-\infty$ as $\alpha_j\to0$, so with $\gamma>0$ never forwarding cannot be an
+equilibrium.
+
+Unlike $r$, the weight $\gamma$ is not a payment, and its cost for the server (priority,
+reputation) is unknown. Instead of inventing it, we compute an exchange rate at equal
+PoA:
+\begin{equation}
+\kappa^*=\frac{\text{payment of the reward that gives PoA}\le\bar\pi}{\gamma\text{ that gives PoA}\le\bar\pi}.
+\end{equation}
+The AoI incentive is cheaper than the reward if one unit of $\gamma$ costs the server less than $\kappa^*$.
+
+%======================================================================
+\section{Repeated game with alternating roles}
+%======================================================================
+To study the time dimension we consider two nodes that swap the aggregator role: each
+round one node is the aggregator for the other's update and either forwards (F) or
+drops (D). Roles swap with probability $\rho$ per round ($\rho=1$: strict alternation;
+small $\rho$: nearly fixed roles). With $\Delta=d(q_0)-d(q_0+p(1-\varepsilon)/N)$ the
+reduction in duration that each client gets from one more update, the expected stage
+payoffs are
+\begin{center}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & aggregator & leaf \\
+\midrule
+F & $\Delta-cp$ & $\Delta$ \\
+D & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Dropping is dominant in the one-shot game when $\Delta<cp$, while alternating
+cooperation pays when $2\Delta>cp$. The leaf sees a forward as a drop with
+probability $\eta$ (channel loss, missing feedback), so it cannot tell a deliberate
+drop from a loss. We compare AllD, AllC, tit-for-tat (TFT), generous TFT (GTFT,
+forgives a drop with probability $0.3$) and Grim (drops forever after one observed drop).
+This is a simplification: two players only, and $\Delta$ computed for one client.
+
+%======================================================================
+\section{Numerical results}
+%======================================================================
+Unless stated otherwise: $n_d=5$, $p=0.5$, $\varepsilon=0.1$, one aggregator with $m$
+leaves ($N=6+m$). All results come from the code accompanying this report.
+
+\subsection{Equilibrium and Price of Anarchy}
+Figure~\ref{fig:poa} shows $\alpha$ at the NE and at the optimum, and the PoA, as the
+forwarding cost $c$ grows. For $m=30$ and $c=8$ the selfish aggregator forwards only
+7\% of the updates while the optimum forwards all of them, and $\mathrm{PoA}=1.52$. The
+PoA grows with $m$, as predicted by $\sqrt N$. It is \emph{not} monotone in $c$: it peaks
+(at about 1.23, 1.66 and 2.2 for $m=10,30,60$) when the NE stops forwarding altogether, and
+then decreases because the optimum also gives up forwarding. A low PoA at large $c$
+therefore does not mean a good equilibrium; it means that coordination would gain
+little.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/exp1_equilibrium_poa.png}
+\caption{Forwarding probability at the NE (solid) and at the social optimum (dashed), and
+Price of Anarchy, as a function of the forwarding cost $c$, for $m\in\{10,30,60\}$ leaves.}
+\label{fig:poa}
+\end{figure}
+
+\subsection{Reward and Stackelberg leader}
+Figure~\ref{fig:leader} and Table~\ref{tab:leader} show the reward chosen by the
+server ($m=30$, $c=8$, $N=36$). For $\lambda<0.013N$ the server does not intervene.
+For $\lambda\ge0.5N$ it chooses exactly $r_{\min}=7.55$, obtains $\mathrm{PoA}\approx1$
+and pays about 113 round-equivalents per round, 94\% of the true forwarding cost
+($cmp=120$). This is large because the aggregator internalises only $1/N$ of the
+benefit. For intermediate $\lambda$ the leader stops before the social optimum, as each
+extra unit of forwarding needs a growing reward.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/exp6_stackelberg_leader.png}
+\caption{Left: saving of the server with respect to $r=0$ as a function of the reward;
+dots mark the leader's choice. Right: reward chosen by the leader and resulting PoA, as
+a function of the server's weight on duration $\lambda/N$ ($m=30$, $c=8$).}
+\label{fig:leader}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Leader's choice ($m=30$, $c=8$).}
+\label{tab:leader}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$\lambda/N$ & reward $r_L$ & $\alpha$ at NE & PoA & payment \\
+\midrule
+0.10 & 5.67 & 0.32 & 1.18 & 27 \\
+0.25 & 7.06 & 0.63 & 1.05 & 66 \\
+$\ge0.5$ & 7.55 ($=r_{\min}$) & $\approx1$ & $\approx1.00$ & $\approx113$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{AoI incentive and break-even}
+Figure~\ref{fig:aoi} shows that a larger $\gamma$ reduces the PoA: for $c=8$ it goes from
+1.52 at $\gamma=0$ to 1.22 at $\gamma=20$ and 1.11 at $\gamma=40$. To reach
+$\mathrm{PoA}\le1.10$ one needs $\gamma\approx20$, $42$, $58$ for $c=4,8,12$. At $c=8$ the
+reward giving the same PoA costs the server about 47, so $\kappa^*\approx1.12$;
+over $c\in[2,20]$ and targets $1.05$--$1.20$, $\kappa^*$ stays between 1.04 and 1.20.
+The AoI incentive therefore pays off only if a unit of $\gamma$ costs the server about as
+much as a unit of money or less; there is no overwhelming advantage.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/exp5_aoi_incentive.png}
+\caption{Left: PoA as a function of the AoI weight $\gamma$ ($m=30$). Right: $\gamma$
+needed to reach $\mathrm{PoA}\le1.10$ as a function of $c$.}
+\label{fig:aoi}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/exp6_break_even.png}
+\caption{Break-even $\kappa^*$ (payment of the reward divided by the $\gamma$ giving the same
+PoA) as a function of $c$, for three PoA targets ($m=30$).}
+\label{fig:be}
+\end{figure}
+
+\subsection{Repeated game}
+We use $m=10$ ($N=16$), which gives $\Delta=2.64$, and $cp=3.96$, inside the interval
+$\Delta<cp<2\Delta$. Over 1000 matches per point (Figure~\ref{fig:rep}, left), the
+payoff of TFT against TFT is $0.66$ per round for any $\rho$, while a deviator (AllD)
+against TFT gains more as roles become fixed, from $0.003$ at $\rho=1$ to $0.17$ at
+$\rho=0.02$ (about fifty times more), yet always less than cooperating. With noisy
+observation (right), TFT and Grim collapse already at $\eta=0.02$ (payoff about
+$0.09$) and are almost at zero at $\eta=0.05$, while GTFT keeps $0.59$ at $\eta=0.05$
+and $0.45$ at $\eta=0.2$. TFT and Grim overlap in the plot because under this noise model they
+behave almost identically.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/exp4_repeated.png}
+\caption{Left: payoff per round of TFT against TFT and of a deviator (AllD) against TFT, as
+a function of the role-switch probability $\rho$. Right: payoff in self-play as a function of
+the probability $\eta$ that a forward is observed as a drop.}
+\label{fig:rep}
+\end{figure}
+
+%======================================================================
+\section{Limitations and conclusions}
+%======================================================================
+\paragraph{Limitations.}
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=2pt]
+  \item The curve $d(q)$ comes from data published for another scenario
+        (\cite{buratto2024}, $R^2=0.92$), not from our hierarchical setting, and for large
+        $m$ it is extrapolated outside the range $q\in[0.1,0.7]$ of the data. We have not
+        checked the assumption that only the fraction $\qb$ of updates matters, not which
+        ones arrive; with non-i.i.d.\ data this may fail.
+  \item The unit of $c$ (round equivalents) is our choice and the values explored are not
+        derived from energy measurements.
+  \item With identical aggregators the equilibrium is not unique.
+  \item The repeated game has two players and a stage payoff computed per client; it is not
+        the $N$-client game of Section~\ref{sec:eq}.
+  \item The cost of implementing $\gamma$ is unknown, so the comparison with the reward is
+        only through the break-even $\kappa^*$.
+\end{itemize}
+
+\paragraph{Conclusions.}
+In a hierarchical FL system, a selfish aggregator forwards much less than the social
+optimum, because it internalises only a $1/N$ share of the benefit: with 30 leaves the
+PoA is 1.5, and it grows with the number of clients served. The PoA is largest for
+intermediate costs. A server that cares enough about duration restores efficiency with a
+reward of about 94\% of the forwarding cost, which is expensive, and an AoI incentive is
+competitive only if it is not costlier than money. When roles alternate, cooperation
+holds, but only strategies that forgive survive noisy observation. Future work includes
+calibrating $d(q)$ on a real hierarchical FL experiment with i.i.d.\ and non-i.i.d.\ data,
+letting the leaves choose their participation as in~\cite{buratto2024}, and modelling the
+cost of the incentive for the server.
+
+\begin{thebibliography}{9}\small
+\bibitem{mcmahan2017} B.~McMahan, E.~Moore, D.~Ramage, S.~Hampson, and B.~A.~y~Arcas,
+``Communication-efficient learning of deep networks from decentralized data,'' in
+\emph{Artificial Intelligence and Statistics}, PMLR, 2017, pp.~1273--1282.
+\bibitem{tu2022} X.~Tu, K.~Zhu, N.~C.~Luong, D.~Niyato, Y.~Zhang, and J.~Li, ``Incentive
+mechanisms for federated learning: From economic and game theoretic perspective,''
+\emph{IEEE Trans. Cogn. Commun. Netw.}, vol.~8, no.~3, pp.~1566--1593, 2022.
+\bibitem{buratto2024} A.~Buratto, E.~Guerra, M.~Miozzo, P.~Dini, and L.~Badia, ``Energy
+minimization for participatory federated learning in IoT analyzed via game theory,'' in
+\emph{Proc.\ ICAIIC}, 2024, pp.~249--254.
+\bibitem{abouelhouda2022} Z.~Abou El Houda, B.~Brik, A.~Ksentini, L.~Khoukhi, and M.~Guizani,
+``When federated learning meets game theory: A cooperative framework to secure IIoT
+applications on edge computing,'' \emph{IEEE Trans.\ Ind.\ Informat.}, vol.~18, no.~11,
+pp.~7988--7997, 2022.
+\bibitem{nikaido1955} H.~Nikaid\^o and K.~Isoda, ``Note on non-cooperative convex games,''
+\emph{Pacific J.\ Math.}, vol.~5, pp.~807--815, 1955.
+\bibitem{rosen1965} J.~B.~Rosen, ``Existence and uniqueness of equilibrium points for concave
+$N$-person games,'' \emph{Econometrica}, vol.~33, no.~3, pp.~520--534, 1965.
+\end{thebibliography}
+
+\end{document}
