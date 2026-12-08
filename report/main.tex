@@ -144,6 +144,10 @@ Because all $N$ clients suffer the duration, and the aggregators pay forwarding,
 \end{equation}
 Thus, the Price of Anarchy is $\mathrm{PoA}=C(\mathrm{NE})/C(\mathrm{SO})\ge 1$, where SO minimises \cref{eq:social}. Instead rewards are transfers, so they do not enter in $C$.
 
+\subsubsection{Own transmission cost}
+Every client also spends $c_0p$ for sending its own update per round. Since $p$ is independent to the cost, $c_0p$ is a constant for each client ($c_0p$ for each $u_j$, $Nc_0p$ for $C$): it doesn't affect the equilibrium, the social optimum, or the server's optimal reward, so we will omit that cost in \cref{eq:utility} and \cref{eq:social}.
+Only Price of Anarchy is different: because if we add $K = Nc_0p$ to the social cost: $\frac{C_{\mathrm{NE}} + K}{C_{\mathrm{SO}} + K}$, we obtain that the values of PoA calculated without consider K, are upper bounds: ($c=8$, $m=30$: $1.52$ becomes $1.51$ for $c_0=1$ and $1.48$ for $c_0=8$). Similar to~\cite{buratto2024}, $c_j$ and $c_0$ are reduced-forms of costs in round equivalents, not energy prices.
+
 %======================================================================
 \section{Equilibrium analysis}
 \label{sec:eq}
@@ -219,7 +223,7 @@ The AoI incentive is cheaper than the reward if one unit of $\gamma$ costs the s
 \section{Repeated game with alternating roles}
 \label{sec:repeated}
 %======================================================================
-To study the time dimension we take two nodes that swap the roles of being an aggregator: each round one node cover the role of aggregator for the other's update and either forwards (F) or drops (D). These roles switch with probability $\rho$ per round ($\rho=1$: strict alternation; small $\rho$: nearly fixed roles). Given $\Delta=d(q_0)-d(q_0+p(1-\varepsilon)/N)$ as the reduction in duration that each client gets from one additional update, the expected stage can be presented as in \cref{tab:stage_payoffs}.
+To study the time dimension we take two nodes that swap the roles of being an aggregator: each round one node cover the role of aggregator for the other's update and either forwards (F) or drops (D). These roles switch with probability $\rho$ per round ($\rho=1$: strict alternation; small $\rho$: nearly fixed roles). Given $q_0=\frac{1}{N}(J + n_d)p$ and $\Delta=d(q_0) - d\bigl(q_0 + p(1-\varepsilon)\bigr)$, where $\Delta$ is the decrease of time spent by each client per round, provided that one additional leaf sends updates to the server at speed $p(1-\varepsilon)$, the expected stage can be presented as in \cref{tab:stage_payoffs}.
 
 \begin{table}[h]
     \centering
@@ -234,9 +238,10 @@ To study the time dimension we take two nodes that swap the roles of being an ag
         \bottomrule
     \end{tabular}
 \end{table}
+Note that $\Delta$ already contains $p$ and $1-\varepsilon$, so there is no further multiplier $p$ in \cref{tab:stage_payoffs}; $cp$ is the expected costs per round ($c$ for each forwarded update, which exists with probability $p$, paid even if the update will be lost).
 
 When $\Delta<c \cdot p$, dropping becomes the dominant strategy, instead when $2\Delta>c \cdot p$ alternating cooperation pays. If there exists a probability of channel loss or no feedback $\eta$, then the leaf can not distinguish between losses and intentional drops. We compare AllD, AllC, tit-for-tat (TFT), generous TFT (GTFT, forgives a drop with probability $0.3$) and Grim (drops forever after one observed drop). It has to be mentioned that this is a simplified version of game because we consider two players only, and $\Delta$ computed for one client.
-
+\newpage
 %======================================================================
 \section{Numerical results}
 \label{sec:results}
@@ -249,14 +254,14 @@ If nothing else is specified, we use: $n_d=5$, $p=0.5$, $\varepsilon=0.1$, one a
 
 \begin{figure}[h]
     \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp1_equilibrium_poa.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp1_equilibrium_poa.png}}
     \caption{Forwarding probability at the NE (solid) and at the social optimum (dashed).}
     \label{fig:poa}
 \end{figure}
 
 \begin{figure}[h]
     \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp1_equilibrium_poa - 2.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp1_equilibrium_poa - 2.png}}
     \caption{Price of Anarchy, as a function of the forwarding cost $c$, for $m\in\{10,30,60\}$ leaves.}
     \label{fig:poa2}
 \end{figure}
@@ -264,21 +269,6 @@ If nothing else is specified, we use: $n_d=5$, $p=0.5$, $\varepsilon=0.1$, one a
 \subsection{Reward and Stackelberg leader}
 \label{ssec:res_stackelberg}
 \Cref{fig:leader}, \cref{fig:leader2} and \cref{tab:leader} illustrate the selected reward by the server ($m=30$, $c=8$, $N=36$). For $\lambda<0.013N$ the server does not interfere at all. For $\lambda\ge 0.5N$ it selects exactly $r_{\min}=7.55$, obtains $\mathrm{PoA}\approx 1$ and pays about 113 round-equivalents per round, 94\% of the actual forwarding cost ($cmp=120$). The value is rather high since the aggregator bears only $1/N$ of the benefit. For intermediate $\lambda$ the leader stops earlier than the social optimum, as each additional unit of forwarding requires an increasing  reward.
-
-\begin{figure}[h]
-    \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp6_stackelberg_leader.png}}
-    \caption{Saving of the server with respect to $r=0$ as a function of the reward; dots mark the leader's choice.}
-    \label{fig:leader}
-\end{figure}
-
-\begin{figure}[h]
-    \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp6_stackelberg_leader - 2.png}}
-    \caption{Reward chosen by the leader and resulting PoA, as a function of the server's weight on duration $\lambda/N$ ($m=30$, $c=8$).}
-    \label{fig:leader2}
-\end{figure}
-
 \begin{table}[h]
     \centering
     \caption{Leader's choice ($m=30$, $c=8$).}
@@ -293,56 +283,70 @@ If nothing else is specified, we use: $n_d=5$, $p=0.5$, $\varepsilon=0.1$, one a
         \bottomrule
     \end{tabular}
 \end{table}
-\newpage
+
+\begin{figure}[h]
+    \centering
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp6_stackelberg_leader.png}}
+    \caption{Saving of the server with respect to $r=0$ as a function of the reward; dots mark the leader's choice.}
+    \label{fig:leader}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp6_stackelberg_leader - 2.png}}
+    \caption{Reward chosen by the leader and resulting PoA, as a function of the server's weight on duration $\lambda/N$ ($m=30$, $c=8$).}
+    \label{fig:leader2}
+\end{figure}
+
 \subsection{AoI incentive and break-even}
 \label{ssec:res_aoi}
 From \cref{fig:aoi} and \cref{fig:aoi2}, we can see that a higher $\gamma$ value leads to a lower PoA: for $c=8$ it goes from 1.52 at $\gamma=0$ to 1.22 at $\gamma=20$ and 1.11 at $\gamma=40$. To obtain $\mathrm{PoA}\le 1.10$ one requires $\gamma\approx 20$, $42$, $58$ for $c=4,8,12$. At $c=8$ the reward giving the same PoA costs the server about 47, hence $\kappa^*\approx 1.12$; over $c\in[2,20]$ and targets $1.05$--$1.20$, $\kappa^*$ stays between [1.04, 1.20] (showed in \cref{fig:be}). So the AoI incentive turns profitable only when a unit of $\gamma$ costs the server as much as a unit of money or less; there is no overwhelming advantage.
 
-\begin{figure}[h]
+\begin{figure}[h!]
     \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp5_aoi_incentive.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp5_aoi_incentive.png}}
     \caption{PoA as a function of the AoI weight $\gamma$ ($m=30$).}
     \label{fig:aoi}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[h!]
     \centering
-    \centerline{\includegraphics[width=0.75\columnwidth]{figures/exp5_aoi_incentive - 2.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp5_aoi_incentive - 2.png}}
     \caption{$\gamma$ needed to reach $\mathrm{PoA}\le 1.10$ as a function of $c$.}
     \label{fig:aoi2}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[h!]
     \centering
-    \centerline{\includegraphics[width=0.7\columnwidth]{figures/exp6_break_even.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp6_break_even.png}}
     \caption{Break-even $\kappa^*$ (payment of the reward divided by the $\gamma$ giving the same PoA) as a function of $c$, for three PoA targets ($m=30$).}
     \label{fig:be}
 \end{figure}
 
 \subsection{Repeated game}
 \label{ssec:res_repeated}
-We set $m=10$ ($N=16$) and obtain $\Delta=2.64$, and $c \cdot p=3.96$, inside the interval $\Delta<c \cdot p<2\Delta$. Over 1000 matches per point (\cref{fig:rep}), the payoff of TFT against TFT is equal to $0.66$ per turn for any $\rho$, while a deviator (AllD) against TFT increases when roles are fixed, from $0.003$ at $\rho=1$ to $0.17$ at $\rho=0.02$ (approximately fifty times more), but still is lower than cooperating. With noisy observation (\cref{fig:rep2}), TFT and Grim collapse already at $\eta=0.02$ (payoff around $0.09$) and are close to zero at $\eta=0.05$, while GTFT is $0.59$ at $\eta=0.05$ and $0.45$ at $\eta=0.2$. TFT and Grim overlap in the diagram since they are similar in behavior with this kind of noise.
+We set $m=10$ ($N=16$) and obtain $\Delta=2.64$, and $c \cdot p=3.96$, inside the interval $\Delta<c \cdot p<2\Delta$. Each match consists of $T=400$ rounds without any discounting; the score of each strategy equals the average payoff per round $\frac{1}{T}\sum_{t=1}^{T} u_i(t)$. The starting role of the first player is chosen randomly and role switching occurs with probability $\rho$. The number of runs for one dot in \cref{fig:rep} and \cref{fig:rep2} is equal to 1000 games. We do not allow any changes in strategies; we only compare the payoffs of TFT against TFT is equal to $0.66$ per turn for any $\rho$, while a deviator (AllD) against TFT increases when roles are fixed, from $0.003$ at $\rho=1$ to $0.17$ at $\rho=0.02$ (approximately fifty times more), but still is lower than cooperating. With noisy observation (\cref{fig:rep2}), TFT and Grim collapse already at $\eta=0.02$ (payoff around $0.09$) and are close to zero at $\eta=0.05$, while GTFT is $0.59$ at $\eta=0.05$ and $0.45$ at $\eta=0.2$. TFT and Grim overlap in the diagram since they are similar in behavior with this kind of noise.
 
 \begin{figure}[h]
     \centering
-    \centerline{\includegraphics[width=0.69\columnwidth]{figures/exp4_repeated.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp4_repeated.png}}
     \caption{Payoff per round of TFT against TFT and of a deviator (AllD) against TFT, as a function of the role-switch probability $\rho$.}
     \label{fig:rep}
 \end{figure}
 
 \begin{figure}[h]
     \centering
-    \centerline{\includegraphics[width=0.69\columnwidth]{figures/exp4_repeated - 2.png}}
+    \centerline{\includegraphics[width=0.85\columnwidth]{figures/exp4_repeated - 2.png}}
     \caption{Payoff in self-play as a function of the probability $\eta$ that a forward is observed as a drop.}
     \label{fig:rep2}
 \end{figure}
 
-
+\newpage
 %======================================================================
 \section{Conclusions}
 \label{sec:conclusions}
 %======================================================================
-In a hierarchical FL system, a selfish aggregator sends a lot less than the social optimum, as it internalizes only the $1/N$ fraction of the gain: with 30 leaves the PoA is 1.5, and it increases with the number of clients it serves. The PoA is maximize for intermediate costs. If the server cares sufficiently about time, it brings back efficiency with a reward of around 94\% of the forwarding cost, which is costly, and an AoI incentive can compete only if it is not more expensive than money. When roles alternate, cooperation holds, but survive only strategies that are forgiving under noise. Future work could include calibration of $d(q)$ on a real hierarchical FL experiment with identical and independently distributed (i.i.d.) and non-i.i.d.\ data, letting the leaves decide to participate as in~\cite{buratto2024}, and modeling the cost of the incentive for the server.
+In a hierarchical FL system, a selfish aggregator sends a lot less than the social optimum, as it internalizes only the $1/N$ fraction of the gain: with 30 leaves the PoA is 1.5, and it increases with the number of clients it serves. The PoA is maximize for intermediate costs. If the server cares sufficiently about time, it brings back efficiency with a reward of around 94\% of the forwarding cost, which is costly, and an AoI incentive can compete only if it is not more expensive than money. When roles alternate, cooperating is a better response than deviating among the strategies we tested, but survive only strategies that are forgiving under noise. Future work could include calibration of $d(q)$ on a real hierarchical FL experiment with identical and independently distributed (i.i.d.) and non-i.i.d.\ data, letting the leaves decide to participate as in~\cite{buratto2024}, and modeling the cost of the incentive for the server.
 % References
 % -------------------------------------------------------------------------
 \bibliographystyle{IEEEtran}
