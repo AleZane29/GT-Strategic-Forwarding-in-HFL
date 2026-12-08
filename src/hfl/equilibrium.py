@@ -9,7 +9,7 @@ from .model import Params, social_cost, utility
 _PHI = (np.sqrt(5.0) - 1.0) / 2.0
 
 
-#Max in [lo, hi].
+# Max in [lo, hi].
 def golden_max(f, lo: float = 0.0, hi: float = 1.0, tol: float = 1e-10) -> float:
     a, b = lo, hi
     x1, x2 = b - _PHI * (b - a), a + _PHI * (b - a)
@@ -26,7 +26,8 @@ def golden_max(f, lo: float = 0.0, hi: float = 1.0, tol: float = 1e-10) -> float
     x = 0.5 * (a + b)
     return max((x, lo, hi), key=f)
 
-#NE and SO alpha for J=1
+
+# #NE and SO alpha for J=1
 def closed_form_single(P: Params, reward: float = 0.0) -> dict:
     if P.J != 1:
         raise ValueError("la formula chiusa vale solo per J = 1")
@@ -38,10 +39,10 @@ def closed_form_single(P: Params, reward: float = 0.0) -> dict:
     def to_alpha(q):
         return float(np.clip((N * q - base) / gain, 0.0, 1.0))
 
-    if c_eff <= 0
-        return {"alpha_ne": 1.0, "alpha_so": 1.0}
-    q_ne = np.sqrt(a * (1 - eps) / (c_eff * N))
     q_so = np.sqrt(a * (1 - eps) / float(P.c[0]))
+    if c_eff <= 0:
+        return {"alpha_ne": 1.0, "alpha_so": to_alpha(q_so)}
+    q_ne = np.sqrt(a * (1 - eps) / (c_eff * N))
     return {"alpha_ne": to_alpha(q_ne), "alpha_so": to_alpha(q_so)}
 
 
@@ -99,8 +100,10 @@ def social_optimum(
     return Solution(alpha, max_iter, False)
 
 
-def price_of_anarchy(P: Params, exact: bool = False, reward: float = 0.0,
-                     gamma: float = 0.0) -> dict:
+def price_of_anarchy(
+    P: Params, exact: bool = False, reward: float = 0.0, gamma: float = 0.0
+) -> dict:
+
     ne = nash_equilibrium(P, reward=reward, gamma=gamma, exact=exact)
     so = social_optimum(P, exact=exact)
     c_ne = social_cost(P, ne.alpha, exact)

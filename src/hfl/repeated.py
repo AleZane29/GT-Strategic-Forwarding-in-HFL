@@ -6,6 +6,7 @@ import numpy as np
 
 from .model import Params
 
+
 def stage_payoffs(P: Params, q0: float | None = None) -> tuple[float, float]:
     if q0 is None:
         q0 = (P.J + P.n_direct) * P.p / P.N
@@ -29,6 +30,7 @@ class Strategy:
         raise NotImplementedError
 
     def observe(self, forwarded_seen: bool) -> None:
+        """observe last action"""
 
 
 class AllD(Strategy):
@@ -92,9 +94,9 @@ STRATEGIES = {s.name: s for s in (AllD, AllC, TitForTat, GenerousTFT, Grim)}
 # Simulations
 @dataclass
 class MatchResult:
-    payoff_1: float 
+    payoff_1: float
     payoff_2: float
-    coop_rate: float   
+    coop_rate: float
 
 
 def play_match(
@@ -104,14 +106,14 @@ def play_match(
     cost: float,
     rho: float = 1.0,
     eta: float = 0.0,
-    T: int = 200,
+    T: int = 400,
     seed: int = 0,
 ) -> MatchResult:
 
     rng = np.random.default_rng(seed)
     players = [s1(rng), s2(rng)]
     pay = np.zeros(2)
-    agg = int(rng.integers(2)) 
+    agg = int(rng.integers(2))
     decisions = forwards = 0
     for _ in range(T):
         leaf = 1 - agg
@@ -126,7 +128,6 @@ def play_match(
         if rng.random() < rho:
             agg = 1 - agg
     return MatchResult(pay[0] / T, pay[1] / T, forwards / decisions)
-
 
 
 def average_match(s1, s2, delta, cost, n_seeds: int = 200, **kw) -> MatchResult:
